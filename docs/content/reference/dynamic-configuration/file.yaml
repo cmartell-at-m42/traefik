@@ -406,6 +406,11 @@ http:
           readTimeout: 42s
           writeTimeout: 42s
           dialTimeout: 42s
+          elastiCacheIAM:
+            userID: foobar
+            cacheName: foobar
+            region: foobar
+            serverless: true
     Middleware19:
       redirectRegex:
         regex: foobar

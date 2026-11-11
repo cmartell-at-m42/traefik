@@ -1307,6 +1307,11 @@ func (in *Redis) DeepCopyInto(out *Redis) {
 		*out = new(intstr.IntOrString)
 		**out = **in
 	}
+	if in.ElastiCacheIAM != nil {
+		in, out := &in.ElastiCacheIAM, &out.ElastiCacheIAM
+		*out = new(dynamic.ElastiCacheIAM)
+		**out = **in
+	}
 	return
 }
 

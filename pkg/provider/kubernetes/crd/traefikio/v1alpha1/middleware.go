@@ -313,6 +313,9 @@ type Redis struct {
 	// +kubebuilder:validation:Pattern="^([0-9]+(ns|us|µs|ms|s|m|h)?)+$"
 	// +kubebuilder:validation:XIntOrString
 	DialTimeout *intstr.IntOrString `json:"dialTimeout,omitempty"`
+	// ElastiCacheIAM enables IAM authentication against Amazon ElastiCache (Valkey or Redis OSS).
+	// It is mutually exclusive with Secret, and requires TLS.
+	ElastiCacheIAM *dynamic.ElastiCacheIAM `json:"elastiCacheIAM,omitempty"`
 }
 
 // +k8s:deepcopy-gen=true

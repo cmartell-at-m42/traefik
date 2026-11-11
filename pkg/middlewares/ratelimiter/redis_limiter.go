@@ -2,6 +2,7 @@ package ratelimiter
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -63,6 +64,22 @@ func newRedisLimiter(ctx context.Context, rate rate.Limit, burst int64, maxDelay
 		if err != nil {
 			return nil, fmt.Errorf("creating TLS config: %w", err)
 		}
+	}
+
+	if config.Redis.ElastiCacheIAM != nil {
+		if config.Redis.Username != "" || config.Redis.Password != "" {
+			return nil, errors.New("redis username and password cannot be set together with elastiCacheIAM")
+		}
+		// ElastiCache only accepts IAM authentication with in-transit encryption enabled.
+		if config.Redis.TLS == nil {
+			return nil, errors.New("elastiCacheIAM requires redis TLS to be configured")
+		}
+
+		auth, err := newElastiCacheIAMAuth(config.Redis.ElastiCacheIAM)
+		if err != nil {
+			return nil, fmt.Errorf("creating ElastiCache IAM authentication: %w", err)
+		}
+		options.CredentialsProviderContext = auth.Credentials
 	}
 
 	script, err := LoadTokenBucketScript()

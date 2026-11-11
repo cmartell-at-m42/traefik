@@ -356,6 +356,11 @@
             cert = "foobar"
             key = "foobar"
             insecureSkipVerify = true
+          [http.middlewares.Middleware18.rateLimit.redis.elastiCacheIAM]
+            userID = "foobar"
+            cacheName = "foobar"
+            region = "foobar"
+            serverless = true
     [http.middlewares.Middleware19]
       [http.middlewares.Middleware19.redirectRegex]
         regex = "foobar"

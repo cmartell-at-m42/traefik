@@ -211,6 +211,11 @@ data:
 | <a id="opt-redis-tls-cert" href="#opt-redis-tls-cert" title="#opt-redis-tls-cert">`redis.tls.cert`</a> | Path to the public certificate used for the secure connection to Redis. When this option is set, the `key` option is required. | "" | No |
 | <a id="opt-redis-tls-key" href="#opt-redis-tls-key" title="#opt-redis-tls-key">`redis.tls.key`</a> | Path to the private key used for the secure connection to Redis. When this option is set, the `cert` option is required. | "" | No |
 | <a id="opt-redis-tls-insecureSkipVerify" href="#opt-redis-tls-insecureSkipVerify" title="#opt-redis-tls-insecureSkipVerify">`redis.tls.insecureSkipVerify`</a> | If `insecureSkipVerify` is `true`, the TLS connection to Redis accepts any certificate presented by the server regardless of the hostnames it covers. | false | No |
+| <a id="opt-redis-elastiCacheIAM" href="#opt-redis-elastiCacheIAM" title="#opt-redis-elastiCacheIAM">`redis.elastiCacheIAM`</a> | Enables IAM authentication against Amazon ElastiCache (Valkey or Redis OSS).<br />Cannot be combined with `redis.username` and `redis.password` (or `redis.secret` in Kubernetes), and requires `redis.tls`.<br />More information [here](#elasticache-iam-authentication). | | No |
+| <a id="opt-redis-elastiCacheIAM-userID" href="#opt-redis-elastiCacheIAM-userID" title="#opt-redis-elastiCacheIAM-userID">`redis.elastiCacheIAM.userID`</a> | ID of the IAM-enabled ElastiCache user, also used as the username. | "" | Yes |
+| <a id="opt-redis-elastiCacheIAM-cacheName" href="#opt-redis-elastiCacheIAM-cacheName" title="#opt-redis-elastiCacheIAM-cacheName">`redis.elastiCacheIAM.cacheName`</a> | Replication group ID, or cache name for ElastiCache Serverless.<br />This is the host the token is signed for, not the connection endpoint. | "" | Yes |
+| <a id="opt-redis-elastiCacheIAM-region" href="#opt-redis-elastiCacheIAM-region" title="#opt-redis-elastiCacheIAM-region">`redis.elastiCacheIAM.region`</a> | AWS region of the cache.<br />Defaults to the region resolved by the AWS SDK, for example from `AWS_REGION`. | "" | No |
+| <a id="opt-redis-elastiCacheIAM-serverless" href="#opt-redis-elastiCacheIAM-serverless" title="#opt-redis-elastiCacheIAM-serverless">`redis.elastiCacheIAM.serverless`</a> | Must be `true` when `cacheName` refers to an ElastiCache Serverless cache. | false | No |
 
 ### sourceCriterion
 
@@ -280,3 +285,52 @@ Example to group IPs together as same source:
 | <a id="opt-10-0-0-111-0-0-112-0-0-1-2" href="#opt-10-0-0-111-0-0-112-0-0-1-2" title="#opt-10-0-0-111-0-0-112-0-0-1-2">`"10.0.0.1,11.0.0.1,12.0.0.1"`</a> | `"12.0.0.1"` | `"11.0.0.1"` |
 | <a id="opt-10-0-0-211-0-0-112-0-0-1-2" href="#opt-10-0-0-211-0-0-112-0-0-1-2" title="#opt-10-0-0-211-0-0-112-0-0-1-2">`"10.0.0.2,11.0.0.1,12.0.0.1"`</a> | `"12.0.0.1"` | `"11.0.0.1"` |
 | <a id="opt-10-0-0-311-0-0-112-0-0-1" href="#opt-10-0-0-311-0-0-112-0-0-1" title="#opt-10-0-0-311-0-0-112-0-0-1">`"10.0.0.3,11.0.0.1,12.0.0.1"`</a> | `"12.0.0.1"` | `"11.0.0.1"` |
+
+### ElastiCache IAM authentication
+
+With `redis.elastiCacheIAM`, Traefik authenticates to Amazon ElastiCache with short-lived IAM tokens instead of a static password.
+A new token is signed for every new connection,
+so tokens never need to be rotated in the configuration.
+
+AWS credentials are resolved with the AWS SDK default chain:
+environment variables, shared configuration files, IAM roles for service accounts (IRSA), EKS Pod Identity, ECS task roles, and EC2 instance profiles.
+The resolved identity needs the `elasticache:Connect` permission on both the cache and the ElastiCache user.
+
+ElastiCache only accepts IAM authentication over TLS, for Valkey 7.2 and above, or Redis OSS 7.0 and above.
+The user's access string must allow the `rate:*` keys and the `@read`, `@write`, and `@scripting` command categories, for example `on ~rate:* -@all +@read +@write +@scripting +ping`.
+
+```yaml tab="Structured (YAML)"
+http:
+  middlewares:
+    test-ratelimit:
+      rateLimit:
+        average: 100
+        burst: 200
+        redis:
+          endpoints:
+            - "master.my-cache.abc123.use1.cache.amazonaws.com:6379"
+          tls: {}
+          elastiCacheIAM:
+            userID: traefik-ratelimit
+            cacheName: my-cache
+            region: us-east-1
+```
+
+```yaml tab="Kubernetes"
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: test-ratelimit
+spec:
+  rateLimit:
+    average: 100
+    burst: 200
+    redis:
+      endpoints:
+        - "master.my-cache.abc123.use1.cache.amazonaws.com:6379"
+      tls: {}
+      elastiCacheIAM:
+        userID: traefik-ratelimit
+        cacheName: my-cache
+        region: us-east-1
+```

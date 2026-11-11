@@ -27,6 +27,7 @@ THE SOFTWARE.
 package v1alpha1
 
 import (
+	dynamic "github.com/traefik/traefik/v3/pkg/config/dynamic"
 	intstr "k8s.io/apimachinery/pkg/util/intstr"
 )
 
@@ -66,6 +67,9 @@ type RedisApplyConfiguration struct {
 	// DialTimeout sets the timeout for establishing new connections.
 	// Default value is 5 seconds.
 	DialTimeout *intstr.IntOrString `json:"dialTimeout,omitempty"`
+	// ElastiCacheIAM enables IAM authentication against Amazon ElastiCache (Valkey or Redis OSS).
+	// It is mutually exclusive with Secret, and requires TLS.
+	ElastiCacheIAM *dynamic.ElastiCacheIAM `json:"elastiCacheIAM,omitempty"`
 }
 
 // RedisApplyConfiguration constructs a declarative configuration of the Redis type for use with
@@ -153,5 +157,13 @@ func (b *RedisApplyConfiguration) WithWriteTimeout(value intstr.IntOrString) *Re
 // If called multiple times, the DialTimeout field is set to the value of the last call.
 func (b *RedisApplyConfiguration) WithDialTimeout(value intstr.IntOrString) *RedisApplyConfiguration {
 	b.DialTimeout = &value
+	return b
+}
+
+// WithElastiCacheIAM sets the ElastiCacheIAM field in the declarative configuration to the given value
+// and returns the receiver, so that objects can be built by chaining "With" function invocations.
+// If called multiple times, the ElastiCacheIAM field is set to the value of the last call.
+func (b *RedisApplyConfiguration) WithElastiCacheIAM(value dynamic.ElastiCacheIAM) *RedisApplyConfiguration {
+	b.ElastiCacheIAM = &value
 	return b
 }

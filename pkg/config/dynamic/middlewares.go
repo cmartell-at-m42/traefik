@@ -695,6 +695,27 @@ type Redis struct {
 	// DialTimeout sets the timeout for establishing new connections.
 	// Default value is 5 seconds.
 	DialTimeout *ptypes.Duration `json:"dialTimeout,omitempty" toml:"dialTimeout,omitempty" yaml:"dialTimeout,omitempty" export:"true"`
+	// ElastiCacheIAM enables IAM authentication against Amazon ElastiCache (Valkey or Redis OSS).
+	// It is mutually exclusive with Username and Password, and requires TLS.
+	ElastiCacheIAM *ElastiCacheIAM `json:"elastiCacheIAM,omitempty" toml:"elastiCacheIAM,omitempty" yaml:"elastiCacheIAM,omitempty" export:"true"`
+}
+
+// +k8s:deepcopy-gen=true
+
+// ElastiCacheIAM holds the Amazon ElastiCache IAM authentication configuration.
+// AWS credentials are resolved with the AWS SDK default chain (environment, shared config, IRSA, EKS Pod Identity, ECS, EC2 instance profile).
+type ElastiCacheIAM struct {
+	// UserID is the ElastiCache user ID.
+	// IAM-enabled ElastiCache users must have the same user ID and user name, so it is also the AUTH username.
+	UserID string `json:"userID,omitempty" toml:"userID,omitempty" yaml:"userID,omitempty" export:"true"`
+	// CacheName is the replication group ID, or the cache name for ElastiCache Serverless.
+	// It is the signed host of the token, not the connection endpoint.
+	CacheName string `json:"cacheName,omitempty" toml:"cacheName,omitempty" yaml:"cacheName,omitempty" export:"true"`
+	// Region is the AWS region of the cache.
+	// Defaults to the region resolved by the AWS SDK (for example AWS_REGION).
+	Region string `json:"region,omitempty" toml:"region,omitempty" yaml:"region,omitempty" export:"true"`
+	// Serverless must be true when CacheName refers to an ElastiCache Serverless cache.
+	Serverless bool `json:"serverless,omitempty" toml:"serverless,omitempty" yaml:"serverless,omitempty" export:"true"`
 }
 
 // SetDefaults sets the default values on a RateLimit.
